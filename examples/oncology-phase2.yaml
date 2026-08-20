@@ -1,0 +1,116 @@
+# Synthetic Phase 2 oncology protocol for trialops.
+# Not an IND, not a real study, no PHI.
+
+trial:
+  id: TOPS-ONC-201
+  title: >-
+    A Randomized, Open-label Phase 2 Study of TOPS-X versus Investigator's
+    Choice in Previously Treated Advanced Solid Tumors
+  short_title: TOPS-X Phase 2
+  phase: 2
+  indication: Advanced or metastatic solid tumors (histology-agnostic Phase 2)
+  notes:
+    - Synthetic protocol used to exercise protocol-as-code. Not an active IND.
+    - Primary endpoint (PFS) is declared as metadata only; no time-to-event model is fit.
+
+arms:
+  - id: EXP
+    name: Experimental
+    description: TOPS-X 200 mg IV on Day 1 of each 21-day cycle
+  - id: CTRL
+    name: Control
+    description: Investigator's choice standard of care (protocol-defined list)
+
+randomization:
+  method: stratified_permuted_block
+  ratio: [2, 1]          # EXP:CTRL
+  block_size: 6          # 4 EXP + 2 CTRL per block
+  strata:
+    - factor: ecog
+      field: ecog
+      levels: ["0", "1+"]
+      grouping: zero_vs_rest   # ECOG 0 vs ECOG 1+ (eligible subjects are 0 or 1)
+
+eligibility:
+  inclusion:
+    - id: I01
+      description: Age >= 18 years at screening
+      field: age
+      op: gte
+      value: 18
+    - id: I02
+      description: ECOG performance status 0 or 1
+      field: ecog
+      op: in
+      value: [0, 1]
+    - id: I03
+      description: Absolute neutrophil count >= 1.5 x 10^9/L
+      field: anc
+      op: gte
+      value: 1.5
+    - id: I04
+      description: Platelets >= 100 x 10^9/L
+      field: platelets
+      op: gte
+      value: 100
+    - id: I05
+      description: Creatinine clearance >= 50 mL/min (Cockcroft-Gault or measured)
+      field: crcl
+      op: gte
+      value: 50
+  exclusion:
+    - id: E01
+      description: Prior PD-1/PD-L1 checkpoint inhibitor with washout < 28 days
+      field: cpi_washout_days
+      op: lt
+      value: 28
+      when:
+        field: prior_cpi
+        op: eq
+        value: true
+
+visits:
+  # Study day 1 = C1D1. Days before C1D1 are negative (no day 0), CDISC-style.
+  - id: SCREEN
+    name: Screening
+    day: -14
+    window_minus: 14
+    window_plus: 13      # planned window [C1D1-28, C1D1-1]
+    required: true
+  - id: C1D1
+    name: Cycle 1 Day 1
+    day: 1
+    window_minus: 0
+    window_plus: 0
+    required: true
+  - id: C1D15
+    name: Cycle 1 Day 15
+    day: 15
+    window_minus: 2
+    window_plus: 2
+    required: true
+  - id: C2D1
+    name: Cycle 2 Day 1
+    day: 22              # 21-day cycle
+    window_minus: 3
+    window_plus: 3
+    required: true
+  - id: EOT
+    name: End of Treatment
+    day: 85              # after four 21-day cycles
+    window_minus: 7
+    window_plus: 7
+    required: true
+  - id: SFU
+    name: Safety follow-up
+    day: 113             # EOT + 28 days
+    window_minus: 7
+    window_plus: 7
+    required: true
+
+endpoints:
+  primary:
+    name: PFS
+    description: >-
+      Progression-free survival per RECIST 1.1. Declared as metadata only;
+      trialops does not simulate or analyze time-to-event outcomes.
